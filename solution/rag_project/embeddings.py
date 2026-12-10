@@ -59,6 +59,41 @@ class SentenceTransformerEmbedder:
         return np.asarray(vectors, dtype=np.float32)
 
 
+class FastEmbedEmbedder:
+    """ONNX-based embeddings for platforms without PyTorch wheels (Intel macOS)."""
+
+    def __init__(self, model_name: str) -> None:
+        from fastembed import TextEmbedding
+
+        self.model_name = model_name
+        self._model = TextEmbedding(model_name)
+        self._dimension = int(self.encode(["embedding dimension probe"]).shape[1])
+
+    @property
+    def dimension(self) -> int:
+        """Return the model output size required by the vector store."""
+
+        return self._dimension
+
+    def encode(self, texts: list[str]) -> VectorMatrix:
+        """Generate unit-length dense vectors for cosine similarity."""
+
+        vectors = np.asarray(list(self._model.embed(texts)), dtype=np.float32)
+        norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+        return vectors / np.maximum(norms, 1e-12)
+
+
+def default_embedder(model_name: str, revision: str | None = None) -> Embedder:
+    """Prefer sentence-transformers; fall back to fastembed where torch is unavailable."""
+
+    try:
+        import sentence_transformers  # noqa: F401
+    except ImportError:
+        # fastembed downloads its own model copy, so the revision pin does not apply.
+        return FastEmbedEmbedder(model_name)
+    return SentenceTransformerEmbedder(model_name, revision)
+
+
 class HashEmbedder:
     """Deterministic lexical vectorizer used only for fast tests and smoke runs."""
 

@@ -2,7 +2,7 @@
 
 from .config import Settings
 from .documents import chunk_documents, load_documents
-from .embeddings import Embedder, SentenceTransformerEmbedder
+from .embeddings import Embedder, default_embedder
 from .generation import (
     FALLBACK_TEXT,
     DryRunGenerator,
@@ -27,7 +27,7 @@ class RAGPipeline:
         generator: Generator | None = None,
     ) -> None:
         self.settings = settings
-        self.embedder = embedder or SentenceTransformerEmbedder(
+        self.embedder = embedder or default_embedder(
             settings.embedding_model, settings.embedding_revision
         )
         self.generator = generator or self._generator_from_settings()

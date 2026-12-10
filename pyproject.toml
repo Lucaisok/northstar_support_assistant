@@ -1,7 +1,7 @@
 [project]
 name = "mle-rag-pipeline-project"
 version = "0.1.0"
-requires-python = ">=3.13.17"
+requires-python = ">=3.13.14"
 dependencies = [
     "langchain-google-genai>=4.4.2",
     "click>=8.3.0",
@@ -14,7 +14,9 @@ dependencies = [
     "pydantic>=2.13.4",
     "python-dotenv>=1.2.2",
     "qdrant-client>=1.18.0",
-    "sentence-transformers>=5.5.1",
+    # PyTorch has no Intel-Mac wheels, so those machines use ONNX-based fastembed.
+    "sentence-transformers>=5.5.1; sys_platform != 'darwin' or platform_machine != 'x86_64'",
+    "fastembed>=0.7.4; sys_platform == 'darwin' and platform_machine == 'x86_64'",
 ]
 
 [dependency-groups]
@@ -27,6 +29,8 @@ dev = [
 pythonpath = ["."]
 
 [tool.uv]
-required-version = ">=0.13.5"
+required-version = ">=0.11.26"
 # Apply certificate fixes without adding unused runtime packages.
 constraint-dependencies = ["certifi>=2026.10.19", "pip>=26.2.2"]
+# Ensure the lock includes wheels that install on Intel Macs.
+required-environments = ["sys_platform == 'darwin' and platform_machine == 'x86_64'"]
