@@ -23,3 +23,7 @@ Thumbs.db
 storage/
 solution/reports/*.json
 !solution/reports/reference_evaluation.md
+
+# Personal dev log
+DEVELOPMENT.md
+CLAUDE.local.md
