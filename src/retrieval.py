@@ -33,6 +33,12 @@ EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 EMBEDDING_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
 EMBEDDING_DIM = 384
 
+# Retrieval settings, frozen from the calibration set (run: uv run python -m src.calibrate).
+TOP_K = 3  # cal01's correct source ranks 2nd -> need at least 2; 3 leaves one spare
+# Abstain when the best chunk scores below this. Midpoint between the highest
+# unsupported top score (cal05, 0.441) and the lowest supported one (cal02, 0.496).
+MIN_SCORE = 0.47
+
 
 class Embedder(Protocol):
     backend: str
@@ -132,3 +138,33 @@ def search(
         RetrievedChunk(chunk=Chunk(**(hit.payload or {})), score=hit.score, rank=rank)
         for rank, hit in enumerate(hits, start=1)
     ]
+
+
+@dataclass(frozen=True)
+class RetrievalResult:
+    query: str
+    chunks: list[RetrievedChunk]  # kept even when abstaining, for evaluation/debugging
+    abstain: bool  # True -> do not generate an answer
+    top_score: float  # 0.0 when nothing was retrieved
+
+
+def retrieve(
+    client: QdrantClient,
+    embedder: Embedder,
+    query: str,
+    top_k: int = TOP_K,
+    min_score: float = MIN_SCORE,
+) -> RetrievalResult:
+    """Top-k search plus the abstention decision (evidence threshold).
+
+    We abstain when nothing was retrieved, or when the best chunk is below
+    ``min_score``: the closest vector is then too weak to count as evidence.
+    """
+    chunks = search(client, embedder, query, top_k)
+    top_score = chunks[0].score if chunks else 0.0
+    return RetrievalResult(
+        query=query,
+        chunks=chunks,
+        abstain=not chunks or top_score < min_score,  # no evidence -> never answer
+        top_score=top_score,
+    )

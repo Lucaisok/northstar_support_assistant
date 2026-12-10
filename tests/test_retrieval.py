@@ -4,9 +4,20 @@ from __future__ import annotations
 
 import pytest
 from qdrant_client import QdrantClient
+from qdrant_client.models import Distance, VectorParams
 
 from src.ingestion import Chunk
-from src.retrieval import COLLECTION, Embedder, build_index, search
+from src.calibrate import CALIBRATION_FILE, load_questions
+from src.retrieval import (
+    COLLECTION,
+    EMBEDDING_DIM,
+    MIN_SCORE,
+    TOP_K,
+    Embedder,
+    build_index,
+    retrieve,
+    search,
+)
 from tests.conftest import HashEmbedder
 
 
@@ -70,6 +81,36 @@ def test_search_rejects_non_positive_top_k(
         search(indexed_client, hash_embedder, "anything", top_k=0)
 
 
+def test_retrieve_answers_when_best_score_reaches_threshold(
+    indexed_client: QdrantClient, hash_embedder: HashEmbedder, chunks: list[Chunk]
+) -> None:
+    target = next(c for c in chunks if c.chunk_id == "billing-refunds#0")
+    result = retrieve(indexed_client, hash_embedder, target.embedding_text, top_k=3, min_score=0.5)
+    assert not result.abstain
+    assert result.top_score == pytest.approx(1.0, abs=1e-3)
+    assert len(result.chunks) == 3
+
+
+def test_retrieve_abstains_below_threshold_but_keeps_chunks(
+    indexed_client: QdrantClient, hash_embedder: HashEmbedder
+) -> None:
+    result = retrieve(indexed_client, hash_embedder, "refund invoice", top_k=3, min_score=1.01)
+    assert result.abstain
+    assert len(result.chunks) == 3  # still available for recall/MRR in evaluation
+
+
+def test_retrieve_abstains_on_empty_index_even_with_zero_threshold(
+    memory_client: QdrantClient, hash_embedder: HashEmbedder
+) -> None:
+    memory_client.create_collection(
+        COLLECTION, vectors_config=VectorParams(size=EMBEDDING_DIM, distance=Distance.COSINE)
+    )
+    result = retrieve(memory_client, hash_embedder, "anything", top_k=3, min_score=0.0)
+    assert result.abstain
+    assert result.chunks == []
+    assert result.top_score == 0.0
+
+
 # --- Integration: real MiniLM embeddings ------------------------------------
 
 
@@ -99,3 +140,15 @@ def test_real_model_scores_off_topic_question_low(
     build_index(memory_client, chunks, real_embedder)
     [best] = search(memory_client, real_embedder, "What is the weather in Berlin today?", top_k=1)
     assert best.score < 0.2
+
+
+def test_frozen_settings_make_correct_decisions_on_calibration_set(
+    memory_client: QdrantClient, chunks: list[Chunk], real_embedder: Embedder
+) -> None:
+    """Regression check: TOP_K/MIN_SCORE were chosen so every calibration case is right."""
+    build_index(memory_client, chunks, real_embedder)
+    for q in load_questions(CALIBRATION_FILE):
+        result = retrieve(memory_client, real_embedder, q.question, TOP_K, MIN_SCORE)
+        assert result.abstain == q.should_abstain, q.id
+        if not q.should_abstain:
+            assert {r.chunk.document_id for r in result.chunks} & set(q.expected_sources), q.id
