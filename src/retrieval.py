@@ -146,6 +146,7 @@ class RetrievalResult:
     chunks: list[RetrievedChunk]  # kept even when abstaining, for evaluation/debugging
     abstain: bool  # True -> do not generate an answer
     top_score: float  # 0.0 when nothing was retrieved
+    min_score: float  # threshold used for this decision (generation re-uses it)
 
 
 def retrieve(
@@ -167,4 +168,5 @@ def retrieve(
         chunks=chunks,
         abstain=not chunks or top_score < min_score,  # no evidence -> never answer
         top_score=top_score,
+        min_score=min_score,
     )
