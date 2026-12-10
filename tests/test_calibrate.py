@@ -66,7 +66,7 @@ def test_calibrate_on_empty_index_raises_clear_error(
     memory_client.create_collection(
         COLLECTION, vectors_config=VectorParams(size=EMBEDDING_DIM, distance=Distance.COSINE)
     )
-    monkeypatch.setattr(calibrate_module, "open_client", lambda _path: memory_client)  # pyright: ignore[reportUnknownLambdaType]
+    monkeypatch.setattr(calibrate_module, "open_client", lambda _path: memory_client)  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
     monkeypatch.setattr(calibrate_module, "default_embedder", lambda: hash_embedder)
     with pytest.raises(RuntimeError, match="empty"):
         calibrate([_question(False)])

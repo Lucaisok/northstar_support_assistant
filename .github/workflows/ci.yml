@@ -1,0 +1,48 @@
+# CI: on every pull request to main (and pushes to main), check that the
+# project installs from the lockfile, type-checks, and passes all tests.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# A new push to the same PR cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv (with dependency cache)
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install dependencies exactly as locked
+        # Python version comes from .python-version; --locked fails if uv.lock is stale.
+        run: uv sync --locked
+
+      # The real-model tests download all-MiniLM-L6-v2 (~90 MB) on first use.
+      - name: Cache embedding model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-minilm-1110a243fdf4706b3f48f1d95db1a4f5529b4d41
+
+      - name: Type check (pyright strict, same as Pylance)
+        run: uvx pyright@1.1.414
+
+      - name: Run tests
+        # No API keys needed: the pipeline runs in deterministic extractive mode.
+        run: uv run pytest tests -v

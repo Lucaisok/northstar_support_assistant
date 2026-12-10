@@ -34,3 +34,10 @@ required-version = ">=0.11.26"
 constraint-dependencies = ["certifi>=2026.10.19", "pip>=26.2.2"]
 # Ensure the lock includes wheels that install on Intel Macs.
 required-environments = ["sys_platform == 'darwin' and platform_machine == 'x86_64'"]
+
+[tool.pyright]
+# Same strict checking as Pylance in the editor; CI runs it on every PR.
+typeCheckingMode = "strict"
+include = ["src", "tests"]
+venvPath = "."
+venv = ".venv"
