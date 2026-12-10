@@ -119,17 +119,3 @@ def load_chunks(
             chunk_document(path.stem, path.read_text(encoding="utf-8"), max_words, overlap_words)
         )
     return chunks
-
-
-if __name__ == "__main__":
-    from collections import Counter
-
-    all_chunks = load_chunks()
-    counts = Counter(c.document_id for c in all_chunks)
-    print(f"{len(all_chunks)} chunks from {len(counts)} documents\n")
-    for doc_id, n in counts.items():
-        print(f"  {doc_id:<28} {n}")
-    sample = all_chunks[0]
-    print("\nSample chunk metadata:")
-    for key, value in sample.to_payload().items():
-        print(f"  {key}: {value}")
