@@ -19,10 +19,8 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-# Generated reference-solution artifacts
+# Generated vector index (rebuild with src.build_index)
 storage/
-solution/reports/*.json
-!solution/reports/reference_evaluation.md
 
 # Personal dev log
 DEVELOPMENT.md

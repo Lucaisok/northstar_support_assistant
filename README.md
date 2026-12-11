@@ -2,9 +2,7 @@
 
 A local-first retrieval-augmented generation (RAG) assistant for the fictional Northstar support team. It answers only from the approved knowledge base, cites its sources as `[document-id]`, abstains when the evidence is weak, and treats instructions found inside retrieved documents as untrusted data.
 
-- **Assignment brief:** [project-description.md](project-description.md)
 - **Evaluation report** (results, threshold evidence, failure analysis, recommendations, submission questions): [reports/evaluation_report.md](reports/evaluation_report.md)
-- **Development log and design decisions:** [DEVELOPMENT.md](DEVELOPMENT.md)
 
 ## Results at a glance
 
@@ -50,7 +48,7 @@ cd <repo-folder>
 uv sync          # creates .venv/ and installs locked dependencies
 ```
 
-No API keys or `.env` file are needed: the pipeline in `src/` is fully local and deterministic. (`.env.example` belongs to the course template and the reference solution in `solution/`.) The first run downloads the embedding model (about 90 MB) and caches it.
+No API keys or `.env` file are needed: the pipeline in `src/` is fully local and deterministic. The first run downloads the embedding model (about 90 MB) and caches it.
 
 ## Commands
 
@@ -85,7 +83,6 @@ src/
   evaluation.py        CLI: final evaluation and metrics
 tests/                 pytest suite
 reports/               evaluation report and raw results
-solution/              course reference implementation (not used by src/)
 ```
 
 ## Known limitations

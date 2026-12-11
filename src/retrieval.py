@@ -29,7 +29,7 @@ FASTEMBED_CACHE = Path.home() / ".cache" / "fastembed"
 
 COLLECTION = "northstar_kb"
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
-# Hugging Face commit of the PyTorch weights (same pin as the reference solution).
+# Hugging Face commit of the PyTorch weights, pinned so results are reproducible.
 EMBEDDING_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
 EMBEDDING_DIM = 384
 
